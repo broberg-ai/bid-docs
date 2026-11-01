@@ -730,6 +730,11 @@ intet sendt) · `invalid` (se `problem`) · `too_soon`/`too_many_today`. Kaldet
 kan gentages uden at nogen får to mails. BID sender mailen som «BID»
 med kopi til huset. Højst 500 brugere pr. kald.
 
+**Døgnloft (F084.209):** højst 5000 forskellige adresser pr. app pr. døgn, på
+tværs af `/invitations` og `/migration-status`. Den samme liste kan spørges igen
+og igen uden at tælle dobbelt. Over loftet: `429 {"error":"daily_limit"}`, og
+intet er slået op eller sendt.
+
 **3. Spørg igen, og skift FØRST når `complete` er `true`.** Imens står det gamle
 login uændret — UDEN en BID-knap ved siden af. Skiftet er én udrulning: /login
 bliver en omdirigering til BID, og det gamle slettes. Aldrig begge på samme side.
