@@ -779,6 +779,40 @@ BID godtager origin `https://id.broberg.ai` (iOS via AASA) og `android:apk-key-h
 
 **Kun login.** At oprette en ny adgangsnøgle fra appen er ikke åbnet. Brugeren opretter den på id.broberg.ai.
 
+## 5e. Indlejret login med kode på mail — web-app med server (F084.166/167/161)
+
+Brugeren logger ind i DIN app's egen flade og ser aldrig id.broberg.ai. BID mailer en 6-cifret kode («… er din kode til <din app>»), brugeren taster den hos dig. Kræver at BID har slået indlejret login til for din klient (ellers `403 client_not_embedded`).
+
+**Alle kald fra din SERVER.** Klienten er fortrolig og beviser sig med `Authorization: Basic base64(urlencode(client_id) + ":" + urlencode(client_secret))` på `/embedded/*`. Ingen Origin nødvendig.
+
+| Trin | Kald | Svar |
+|---|---|---|
+| Start | `POST /embedded/start` `{client_id, email, code_challenge, code_challenge_method:"S256", intent:"login", redirect_uri, end_user_ip?, lang?, nonce?}` | `{flow_id, expires_in}` — ENS for en ukendt adresse (intet mailes) |
+| Kode | `POST /embedded/verify` `{flow_id, code}` | `{next:"done", code, passkey_setup?}` eller `{next:"second_factor", methods}` |
+| Token | `POST /oauth2/token` (form) `grant_type=authorization_code, code, redirect_uri, client_id, client_secret, code_verifier` | tokens; `sub` = brugerens BID-id |
+
+- **`redirect_uri`**: send den altid, når din klient har flere; det er den du bytter koden med.
+- **`end_user_ip`**: brugerens IP, så BID's loft gælder pr. bruger og ikke pr. din server.
+- **Fejl**: forkert kode `400 {error:"invalid_code", attempts_left}` · for mange `429 {error:"locked", retry_after}` · udløbet `400 expired`. En ukendt adresse får aldrig en gyldig kode — svaret afslører ikke om kontoen findes.
+- **Den første rigtige kode bekræfter adressen** (også for en konto oprettet på forhånd, 5f).
+- **Adgangsnøgle**: kommer `passkey_setup: {setup_id, frame_url, expires_in}` med (kun når brugeren ingen nøgle har), så vis `frame_url` i en `<iframe>` på din side (din origin skal stå i klientens `frameOrigins`). Rammen sender `postMessage` `{type:"bid-embedded-passkey-setup", setup_id, ok, pending?, error?}`; tjek `event.origin === "https://id.broberg.ai"`. `pending:true` = BID har mailet brugeren for at aktivere nøglen. Brugeren må springe den over.
+- Næste gang med nøgle: `POST /embedded/passkey/start` → `frame_url` (knappen «Log ind med adgangsnøgle») → `/embedded/passkey/complete` (som 5d, men med rammen).
+
+## 5f. Opret dine brugere i BID på forhånd (F084.161)
+
+For en app der importerer sine brugere (fx fra et ERP) og selv sender sin invitation. Kun for apps BID har slået det til for (`403 provisioning_not_enabled` ellers).
+
+```
+POST /api/app/users
+Authorization: Bearer <din app-nøgle>        (samme som /api/app/invitations)
+{ "users": [ { "email": "kunde@eksempel.dk", "name": "Kunde ApS" } ] }      højst 500 pr. kald
+→ 200 { "results": [ { "email", "sub", "created": true|false } | { "email", "error": "invalid_email"|"invalid_name" } ] }
+```
+
+- **BID sender INGEN mail.** Kontoen står med ubekræftet adresse og uden login-metode, indtil brugeren taster koden fra sin egen indbakke (5e).
+- **Idempotent**: samme adresse igen giver samme `sub`, `created:false`, og intet ændres.
+- Højst 5000 adresser pr. døgn pr. app (`429 daily_limit`).
+
 ## 6. Log ud
 
 ```ts
