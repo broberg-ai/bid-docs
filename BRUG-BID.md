@@ -698,7 +698,7 @@ Content-Type: application/json
 ```json
 { "users": [ { "email": "anne@firma.dk", "state": "ready" },
              { "email": "bo@firma.dk",   "state": "not_invited" } ],
-  "counts": { "ready": 1, "invited": 0, "expired": 0, "not_invited": 1 },
+  "counts": { "ready": 1, "invited": 0, "expired": 0, "created": 0, "not_invited": 1 },
   "complete": false }
 ```
 
@@ -707,6 +707,7 @@ Content-Type: application/json
 | `ready` | adressen er BEKRÆFTET på et BID — din callback kan koble hende | intet |
 | `invited` | invitation sendt, ikke indløst endnu (`expiresAt`) | vent |
 | `expired` | invitationen udløb ubrugt | invitér igen |
+| `created` | DIN app har oprettet eller meldt kontoen via `/api/app/users`, men den er aldrig logget ind (adressen er ubekræftet) | send din egen velkomstmail — BID mailer ikke en konto der findes |
 | `not_invited` | ingen konto, ingen invitation fra DIN app | invitér |
 
 **2. Invitér dem der mangler:**

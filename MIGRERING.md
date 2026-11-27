@@ -179,6 +179,7 @@ Svaret har `users[]` (pr. adresse en `state`), `counts` og `complete`.
 | `ready` | intet — adressen er bekræftet på et BID |
 | `invited` | vent (`expiresAt` siger hvornår invitationen udløber) |
 | `expired` | invitér igen |
+| `created` | din app har oprettet/meldt kontoen (`/api/app/users`), men den er aldrig logget ind — send din egen velkomstmail |
 | `not_invited` | invitér |
 
 **2. Invitér dem der mangler** — samme nøgle:
